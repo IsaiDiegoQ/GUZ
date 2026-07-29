@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>GUZ</title>
+<meta name="description" content="Una historia sobre dos caminos, dos mentes y una misma búsqueda: la conexión.">
+
+<!-- ============================================================
+     TIPOGRAFÍAS
+     Cormorant Garamond -> voz romántica / display (el "corazón")
+     Manrope            -> voz limpia / cuerpo (el "código")
+     JetBrains Mono     -> voz técnica (terminal, datos)
+     ============================================================ -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+<!-- Font Awesome: solo para un par de iconos puntuales (play, cerrar, flechas) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============================================================
+     LIENZO DE FONDO GLOBAL
+     Un único canvas fijo detrás de toda la experiencia: estrellas,
+     partículas doradas y luciérnagas que reaccionan levemente al
+     mouse (profundidad / parallax). Vive fuera del flujo narrativo
+     para no repetirse en cada escena.
+     ============================================================ -->
+<canvas id="bg-canvas" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- ============================================================
+     EL LATIDO COMPARTIDO
+     Widget fijo, discreto, presente en toda la experiencia.
+     Dos pulsos que laten distinto al principio y que se van
+     sincronizando a medida que el usuario avanza (scroll global).
+     En la escena final laten exactamente igual y estallan en luz.
+     ============================================================ -->
+<div class="heartbeat-widget" id="heartbeatWidget" aria-hidden="true">
+  <div class="hb-pulse hb-heart" id="hbHeart"></div>
+  <div class="hb-labels">
+    <span>psicología</span>
+    <span class="hb-dot">·</span>
+    <span>informática</span>
+  </div>
+  <div class="hb-pulse hb-circuit" id="hbCircuit"></div>
+</div>
+
+<!-- Progreso narrativo sutil (barra superior) -->
+<div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- ============================================================
+     MÚSICA DE FONDO
+     ========================================================
+     PEGAR AQUÍ EL AUDIO — coloca tu archivo mp3 en
+     assets/audio/wonderful-tonight.mp3 (por ejemplo, "Wonderful
+     Tonight" de Eric Clapton, o el que tú elijas). No se incluye
+     el archivo de audio por derechos de autor: solo el reproductor.
+     ========================================================= -->
+<audio id="bgAudio" loop preload="none">
+  <source src="Eric Clapton - Wonderful Tonight.mp3" type="audio/mpeg">
+</audio>
+<button class="audio-toggle" id="audioToggle" aria-label="Reproducir música de fondo" aria-pressed="false">
+  <i class="fa-solid fa-music"></i>
+</button>
+
+<!-- ============================================================
+     MODAL DE FRAGMENTOS
+     Componente reutilizable: neuronas, hojas, constelaciones y
+     objetos de la caja de recuerdos abren aquí su fragmento.
+     ============================================================ -->
+<div class="fragment-modal" id="fragmentModal" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="fragment-card">
+    <button class="fragment-close" id="fragmentClose" aria-label="Cerrar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <span class="fragment-index" id="fragmentIndex"></span>
+    <p class="fragment-text" id="fragmentText"></p>
+  </div>
+</div>
+
+<main id="main">
+
+  <!-- =========================================================
+       INTRO
+  ========================================================== -->
+  <section class="scene intro" id="intro">
+    <div class="intro-stars" id="introStars" aria-hidden="true"></div>
+    <div class="intro-copy">
+      <p class="typewriter-line" data-line="0">No todas las conexiones se hacen con cables.</p>
+      <p class="typewriter-line" data-line="1">Algunas nacen entre dos corazones.</p>
+      <p class="typewriter-line" data-line="2">Y algunas&hellip; sobreviven incluso al silencio.</p>
+    </div>
+    <button class="enter-btn" id="enterBtn" aria-label="Entrar a la historia">
+      <span>Entrar</span>
+      <i class="fa-solid fa-arrow-down"></i>
+    </button>
+  </section>
+
+  <!-- =========================================================
+       ESCENA 1 — EL CAMINO
+  ========================================================== -->
+  <section class="scene path-scene" id="scene1" data-scene>
+    <div class="fireflies" aria-hidden="true"></div>
+    <div class="scene-content">
+      <span class="eyebrow">01 · el comienzo</span>
+      <h2 class="scene-title">Cada historia comienza con un paso.</h2>
+      <p class="scene-sub">Un bosque en silencio. Un camino que todavía no sabe hacia dónde va.</p>
+    </div>
+    <div class="road-glow" aria-hidden="true"></div>
+    <i class="fa-solid fa-chevron-down scroll-hint" aria-hidden="true"></i>
+  </section>
+
+  <!-- =========================================================
+       ESCENA 2 — LA BIFURCACIÓN
+  ========================================================== -->
+  <section class="scene fork-scene" id="scene2" data-scene>
+    <div class="scene-content">
+      <span class="eyebrow">02 · dos caminos</span>
+      <h2 class="scene-title">Dos formas de entender el mundo.</h2>
+    </div>
+
+    <div class="fork-grid">
+      <div class="fork-side psychology" data-side="psych">
+        <div class="fork-icon"><i class="fa-solid fa-brain"></i></div>
+        <h3>Psicología</h3>
+        <p>Flores. Mariposas. Un corazón que aprende a leer otros corazones.</p>
+        <ul class="fork-symbols">
+          <li><i class="fa-solid fa-seedling"></i></li>
+          <li><i class="fa-solid fa-heart"></i></li>
+          <li><i class="fa-solid fa-book-open"></i></li>
+        </ul>
+      </div>
+
+      <div class="fork-roots" aria-hidden="true">
+        <svg viewBox="0 0 200 400" class="roots-svg" preserveAspectRatio="none">
+          <path class="root-path" d="M40,0 C40,80 160,80 160,160 C160,240 40,240 40,320 C40,360 100,380 100,400" />
+          <path class="root-path root-path--2" d="M60,0 C60,100 140,120 140,200 C140,280 70,270 70,400" />
+          <path class="root-path root-path--3" d="M150,0 C150,90 50,110 50,190 C50,270 130,260 130,400" />
+        </svg>
+        <span class="roots-caption">bajo la tierra, algo ya se estaba uniendo</span>
+      </div>
+
+      <div class="fork-side informatics" data-side="tech">
+        <div class="fork-icon"><i class="fa-solid fa-microchip"></i></div>
+        <h3>Ingeniería Informática</h3>
+        <p>Código. Nodos. Un lenguaje de máquinas buscando, también, sentido.</p>
+        <ul class="fork-symbols">
+          <li><i class="fa-solid fa-terminal"></i></li>
+          <li><i class="fa-solid fa-diagram-project"></i></li>
+          <li><i class="fa-solid fa-code"></i></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       ESCENA 3 — RED NEURONAL / FRAGMENTOS DE LA CARTA
+  ========================================================== -->
+  <section class="scene network-scene" id="scene3" data-scene>
+    <div class="scene-content">
+      <span class="eyebrow">03 · la red</span>
+      <h2 class="scene-title">Toca una neurona. Encuentra una palabra.</h2>
+      <p class="scene-sub">15 fragmentos. Ninguno cuenta la historia completa por sí solo.</p>
+    </div>
+    <svg class="network-svg" id="networkSvg" viewBox="0 0 1000 600" aria-label="Red neuronal interactiva con 15 fragmentos de la carta">
+      <!-- Las líneas y nodos se generan dinámicamente en script.js -->
+    </svg>
+  </section>
+
+  <!-- =========================================================
+       ESCENA 4 — EL NOMBRE (descifrado entre mente y máquina)
+  ========================================================== -->
+  <section class="scene name-scene" id="scene4" data-scene>
+    <div class="scene-content">
+      <span class="eyebrow">04 · un nombre</span>
+      <h2 class="scene-title">Un nombre que la mente y la máquina intentan descifrar.</h2>
+      <p class="scene-sub">Letra por letra, hasta que ambos mundos coinciden en lo mismo.</p>
+    </div>
+    <div class="name-decoder" id="nameDecoder" aria-label="Katherine Abigail Mucha Aponte">
+      <!-- generado por script.js -->
+    </div>
+  </section>
+
+  <!-- =========================================================
+       ESCENA 5 — EL ÁRBOL
+  ========================================================== -->
+  <section class="scene tree-scene" id="scene5" data-scene>
+    <div class="scene-content">
+      <span class="eyebrow">05 · el árbol</span>
+      <h2 class="scene-title">Todo lo que sostiene a dos personas.</h2>
+      <p class="scene-sub">Toca una hoja.</p>
+    </div>
+    <svg class="tree-svg" id="treeSvg" viewBox="0 0 700 620" aria-label="Árbol interactivo de valores">
+      <path class="tree-trunk" d="M350,620 C340,520 345,460 335,400 C325,340 355,300 350,240" />
+      <!-- las hojas/ramas se generan por JS con: Confianza, Comunicación, Perdón, Paciencia, Tiempo, Esperanza, Dios -->
+    </svg>
+  </section>
+
+  <!-- =========================================================
+       ESCENA 6 — LA TERMINAL
+  ========================================================== -->
+  <section class="scene terminal-scene" id="scene6" data-scene>
+    <div class="scene-content">
+      <span class="eyebrow">06 · lenguaje de máquinas</span>
+      <h2 class="scene-title">Así piensa quien piensa en código.</h2>
+    </div>
+    <div class="terminal-window">
+      <div class="terminal-bar">
+        <span class="tdot"></span><span class="tdot"></span><span class="tdot"></span>
+        <span class="terminal-name">corazon.exe</span>
+      </div>
+      <pre class="terminal-body" id="terminalBody" aria-live="polite"></pre>
+      <pre class="ascii-heart" id="asciiHeart" aria-hidden="true"></pre>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       ESCENA 7 — LA GUITARRA
+  ========================================================== -->
+  <section class="scene guitar-scene" id="scene7" data-scene>
+    <div class="scene-content">
+      <span class="eyebrow">07 · lo que no se programa</span>
+      <h2 class="scene-title">Seis cuerdas. Ninguna línea de código.</h2>
+      <p class="scene-sub">Toca cada cuerda.</p>
+    </div>
+    <!-- ========================================================
+         Para usar audio real en lugar del sintetizador incluido,
+         coloca aquí tus archivos .mp3 (una nota o el acorde real
+         de cada cuerda) y reemplaza playTone() en script.js por
+         un <audio src="assets/audio/cuerda-1.mp3">
+         PEGAR ARCHIVOS MP3 AQUÍ: assets/audio/cuerda-1.mp3 ... cuerda-6.mp3
+    ========================================================= -->
+    <div class="guitar" id="guitar" aria-hidden="false">
+      <div class="guitar-string" data-note="329.63"></div>
+      <div class="guitar-string" data-note="246.94"></div>
+      <div class="guitar-string" data-note="196.00"></div>
+      <div class="guitar-string" data-note="146.83"></div>
+      <div class="guitar-string" data-note="110.00"></div>
+      <div class="guitar-string" data-note="82.41"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       ESCENA 8 — CONSTELACIONES
+  ========================================================== -->
+  <section class="scene constellation-scene" id="scene8" data-scene>
+    <div class="scene-content">
+      <span class="eyebrow">08 · en el cielo</span>
+      <h2 class="scene-title">Hasta las estrellas se organizan para decir algo.</h2>
+      <p class="scene-sub">Toca una figura.</p>
+    </div>
+    <svg class="constellation-svg" id="constellationSvg" viewBox="0 0 1000 560" aria-label="Constelaciones interactivas"></svg>
+  </section>
+
+  <!-- =========================================================
+       ESCENA 9 — VIDEOS (conectados por un lazo)
+  ========================================================== -->
+  <section class="scene videos-scene" id="scene9" data-scene>
+    <div class="scene-content">
+      <span class="eyebrow">09 · momentos filmados</span>
+      <h2 class="scene-title">Cinco instantes, unidos por el mismo hilo.</h2>
+    </div>
+    <div class="video-lace" id="videoLace">
+      <svg class="lace-svg" id="laceSvg" aria-hidden="true"></svg>
+      <!-- las tarjetas se generan en script.js, con miniatura real de cada video -->
+    </div>
+  </section>
+
+
+  <!-- =========================================================
+       ESCENA 10 — LA CAJA DE RECUERDOS (solo la carta)
+  ========================================================== -->
+  <section class="scene box-scene" id="scene10" data-scene>
+    <div class="scene-content">
+      <span class="eyebrow">10 · la caja</span>
+      <h2 class="scene-title">Una caja antigua, guardada por mucho tiempo.</h2>
+      <p class="scene-sub" id="boxHint">Tócala para abrirla.</p>
+    </div>
+    <div class="memory-box" id="memoryBox">
+      <div class="box-lid"><i class="fa-solid fa-box-archive"></i></div>
+    </div>
+
+    <!-- Dentro de la caja solo hay una cosa: la carta, brillando como una estrella -->
+    <button class="letter-star" id="letterStar" aria-label="Abrir la carta" hidden>
+      <span class="letter-star-glow"></span>
+      <i class="fa-solid fa-star"></i>
+    </button>
+  </section>
+
+  <!-- =========================================================
+       LA CARTA — hoja que brilla, hallada dentro de la caja
+  ========================================================== -->
+  <div class="letter-overlay" id="letterOverlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="letter-paper">
+      <button class="letter-close" id="letterClose" aria-label="Cerrar la carta"><i class="fa-solid fa-xmark"></i></button>
+      <div class="letter-glyphs" aria-hidden="true">
+        <i class="fa-solid fa-heart"></i>
+        <i class="fa-solid fa-microchip"></i>
+      </div>
+      <div class="letter-body" id="letterBody"><!-- se llena por script.js --></div>
+      <p class="letter-signature">Con mucho cariño,<br>Isai.</p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ESCENA FINAL
+  ========================================================== -->
+  <section class="scene final-scene" id="final" data-scene>
+    <div class="bench-wrap">
+      <svg class="bench-svg" viewBox="0 0 300 120" aria-hidden="true">
+        <rect x="40" y="60" width="220" height="10" rx="2"/>
+        <rect x="40" y="80" width="220" height="8" rx="2"/>
+        <rect x="55" y="60" width="8" height="45" rx="2"/>
+        <rect x="237" y="60" width="8" height="45" rx="2"/>
+        <rect x="45" y="20" width="210" height="8" rx="2"/>
+        <rect x="52" y="20" width="6" height="42"/>
+        <rect x="242" y="20" width="6" height="42"/>
+      </svg>
+    </div>
+
+    <div class="final-copy">
+      <p class="final-quote">
+        A veces el destino no une a dos personas para que nunca se separen.<br>
+        A veces las separa&hellip;<br>
+        para enseñarles cómo volver a encontrarse.
+      </p>
+
+      <p class="final-message" id="finalMessage">
+        Katherine&hellip;<br>
+        gracias por escuchar mi corazón una vez.<br>
+        Si algún día decides volver a caminar conmigo&hellip;<br>
+        esta vez prometo caminar más despacio.
+      </p>
+
+      <button class="no-rush-btn" id="noRushBtn">No hace falta responder ahora.</button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       PANTALLA DE CIERRE
+  ========================================================== -->
+  <section class="scene closing-scene" id="closing">
+    <p class="closing-line" data-closing="0">Dios te ama.</p>
+    <p class="closing-line" data-closing="1">Y yo también.</p>
+  </section>
+
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>

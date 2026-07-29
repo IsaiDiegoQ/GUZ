@@ -1,0 +1,553 @@
+/* ==================================================================
+   TOKENS — sistema de diseño
+   Paleta cálida y nocturna: negro profundo, azul de terminal,
+   morado tenue, rosa muy suave y un dorado casi imperceptible
+   para las partículas. Nada saturado, todo con aire.
+================================================================== */
+:root{
+  --c-black: #05050b;
+  --c-black-2: #0a0a16;
+  --c-navy: #0d1b3e;
+  --c-navy-2: #060f26;
+  --c-purple: #7d6fa3;
+  --c-purple-soft: rgba(125,111,163,.35);
+  --c-pink: #f2c9d6;
+  --c-pink-soft: rgba(242,201,214,.28);
+  --c-gold: #e3c88a;
+  --c-white: #f6f4f9;
+  --c-white-soft: rgba(246,244,249,.7);
+  --c-glow: rgba(255,255,255,.9);
+
+  --font-display: 'Cormorant Garamond', serif;
+  --font-body: 'Manrope', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --ease-soft: cubic-bezier(.22,.61,.36,1);
+  --ease-out: cubic-bezier(.16,1,.3,1);
+
+  --glass-bg: rgba(246,244,249,.06);
+  --glass-border: rgba(246,244,249,.14);
+
+  --sync: 0; /* 0 -> desconectados, 1 -> latido compartido. Controlado por JS */
+}
+
+*{ margin:0; padding:0; box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+
+body{
+  background: var(--c-black);
+  color: var(--c-white);
+  font-family: var(--font-body);
+  overflow-x:hidden;
+  cursor:default;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important; }
+}
+
+::selection{ background: var(--c-purple-soft); color:var(--c-white); }
+
+/* ==================================================================
+   LIENZO GLOBAL + GRANO
+================================================================== */
+#bg-canvas{
+  position:fixed; inset:0; width:100%; height:100%;
+  z-index:0; background:
+    radial-gradient(ellipse at 20% 10%, rgba(125,111,163,.14), transparent 55%),
+    radial-gradient(ellipse at 80% 90%, rgba(242,201,214,.10), transparent 55%),
+    linear-gradient(180deg, var(--c-black) 0%, var(--c-navy-2) 55%, var(--c-black) 100%);
+}
+.grain{
+  position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.035; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ==================================================================
+   BARRA DE PROGRESO NARRATIVO
+================================================================== */
+.progress-track{
+  position:fixed; top:0; left:0; width:100%; height:2px; z-index:60;
+  background:rgba(246,244,249,.06);
+}
+.progress-fill{
+  height:100%; width:0%;
+  background:linear-gradient(90deg, var(--c-purple), var(--c-pink), var(--c-gold));
+  transition:width .15s linear;
+}
+
+/* ==================================================================
+   BOTÓN DE MÚSICA
+================================================================== */
+.audio-toggle{
+  position:fixed; left:1.4rem; bottom:1.4rem; z-index:55;
+  width:42px; height:42px; border-radius:50%; cursor:pointer;
+  background:var(--glass-bg); border:1px solid var(--glass-border); color:var(--c-white);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  display:flex; align-items:center; justify-content:center; font-size:.85rem;
+  transition:background .3s, box-shadow .3s, color .3s;
+}
+.audio-toggle[aria-pressed="true"]{ color:var(--c-gold); box-shadow:0 0 20px rgba(227,200,138,.3); }
+.audio-toggle:hover{ background:rgba(246,244,249,.14); }
+@media (max-width:760px){ .audio-toggle{ left:.7rem; bottom:.7rem; width:38px; height:38px; } }
+
+/* ==================================================================
+   EL LATIDO COMPARTIDO — signature element
+   Dos pulsos que laten a ritmos distintos y convergen con el scroll.
+================================================================== */
+.heartbeat-widget{
+  position:fixed; right:1.4rem; bottom:1.4rem; z-index:55;
+  display:flex; align-items:center; gap:.55rem;
+  padding:.55rem .8rem; border-radius:999px;
+  background:var(--glass-bg); border:1px solid var(--glass-border);
+  backdrop-filter:blur(14px) saturate(140%);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  transition:opacity .6s var(--ease-soft);
+}
+.heartbeat-widget.is-merged{
+  box-shadow:0 0 40px 6px rgba(246,244,249,.35);
+}
+.hb-pulse{ width:9px; height:9px; border-radius:50%; }
+.hb-heart{ background:var(--c-pink); animation:hbPulse 1.35s ease-in-out infinite; }
+.hb-circuit{ background:var(--c-gold); animation:hbPulse .62s ease-in-out infinite; }
+@keyframes hbPulse{
+  0%,100%{ transform:scale(1); opacity:.55; }
+  50%{ transform:scale(1.7); opacity:1; box-shadow:0 0 10px currentColor; }
+}
+.hb-labels{ font-family:var(--font-mono); font-size:.58rem; letter-spacing:.06em; color:var(--c-white-soft); display:flex; gap:.3rem; text-transform:lowercase; }
+.hb-dot{ opacity:.4; }
+
+/* ==================================================================
+   MODAL DE FRAGMENTOS (glassmorphism)
+================================================================== */
+.fragment-modal{
+  position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center;
+  padding:1.5rem;
+  background:rgba(5,5,11,.55);
+  backdrop-filter:blur(6px);
+  opacity:0; visibility:hidden; transition:opacity .45s var(--ease-soft);
+}
+.fragment-modal.is-open{ opacity:1; visibility:visible; }
+.fragment-card{
+  position:relative; max-width:520px; width:100%;
+  padding:2.6rem 2.2rem 2.2rem;
+  border-radius:22px;
+  background:linear-gradient(160deg, rgba(246,244,249,.09), rgba(125,111,163,.06));
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(22px) saturate(150%);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06);
+  transform:translateY(16px) scale(.97); opacity:0; transition:transform .5s var(--ease-out), opacity .5s var(--ease-out);
+}
+.fragment-modal.is-open .fragment-card{ transform:translateY(0) scale(1); opacity:1; }
+.fragment-index{ font-family:var(--font-mono); font-size:.68rem; letter-spacing:.15em; color:var(--c-gold); text-transform:uppercase; }
+.fragment-text{
+  margin-top:1rem; font-family:var(--font-display); font-style:italic;
+  font-size:clamp(1.15rem,2.4vw,1.55rem); line-height:1.55; color:var(--c-white);
+}
+.fragment-close{
+  position:absolute; top:1rem; right:1rem; width:34px; height:34px; border-radius:50%;
+  border:1px solid var(--glass-border); background:rgba(246,244,249,.05); color:var(--c-white);
+  cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .3s;
+}
+.fragment-close:hover{ background:rgba(246,244,249,.15); }
+
+/* ==================================================================
+   ESTRUCTURA GENERAL DE ESCENAS
+================================================================== */
+main{ position:relative; z-index:2; }
+.scene{
+  position:relative;
+  min-height:100vh;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:6vh 6vw;
+  text-align:center;
+  overflow:hidden;
+}
+.eyebrow{
+  display:inline-block; font-family:var(--font-mono); font-size:.72rem; letter-spacing:.22em;
+  text-transform:uppercase; color:var(--c-gold); opacity:.85; margin-bottom:1rem;
+}
+.scene-title{
+  font-family:var(--font-display); font-weight:500; font-size:clamp(1.9rem,5vw,3.4rem);
+  line-height:1.15; max-width:18ch; margin:0 auto;
+}
+.scene-sub{
+  margin-top:1rem; font-size:clamp(.95rem,1.4vw,1.1rem); color:var(--c-white-soft);
+  max-width:38ch; margin-inline:auto; font-weight:300;
+}
+.scene-content{ position:relative; z-index:3; }
+
+/* Revelado narrativo al entrar en viewport */
+[data-scene] .scene-content,
+[data-scene] .eyebrow{ opacity:0; transform:translateY(26px); transition:opacity 1s var(--ease-out), transform 1s var(--ease-out); }
+[data-scene].in-view .scene-content{ opacity:1; transform:translateY(0); }
+
+.scroll-hint{ position:absolute; bottom:2.4rem; opacity:.5; animation:bob 2.4s ease-in-out infinite; font-size:.9rem; }
+@keyframes bob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(8px); } }
+
+/* ==================================================================
+   INTRO
+================================================================== */
+.intro{ background:transparent; }
+.intro-stars{ position:absolute; inset:0; z-index:1; }
+.intro-copy{ position:relative; z-index:3; max-width:640px; }
+.typewriter-line{
+  font-family:var(--font-display); font-style:italic; font-size:clamp(1.2rem,3.4vw,2rem);
+  color:var(--c-white); min-height:1.6em; opacity:0;
+  border-right:2px solid transparent;
+}
+.typewriter-line.is-active{ opacity:1; border-right-color:var(--c-gold); animation:caretBlink 1s steps(1) infinite; }
+.typewriter-line.is-done{ opacity:.0; }
+@keyframes caretBlink{ 50%{ border-color:transparent; } }
+
+.enter-btn{
+  margin-top:3rem; position:relative; z-index:3;
+  padding:.9rem 2.1rem; border-radius:999px; cursor:pointer;
+  background:rgba(246,244,249,.06); border:1px solid var(--glass-border);
+  color:var(--c-white); font-family:var(--font-body); font-size:.95rem; letter-spacing:.04em;
+  display:flex; align-items:center; gap:.6rem;
+  opacity:0; transform:translateY(10px);
+  transition:opacity .8s var(--ease-out), transform .8s var(--ease-out), background .3s, box-shadow .3s;
+}
+.enter-btn.is-visible{ opacity:1; transform:translateY(0); }
+.enter-btn:hover{ background:rgba(246,244,249,.14); box-shadow:0 0 30px rgba(227,200,138,.25); }
+
+/* ==================================================================
+   ESCENA 1 — CAMINO
+================================================================== */
+.path-scene{ background:radial-gradient(ellipse at 50% 120%, rgba(13,27,62,.9), transparent 60%); }
+.fireflies{ position:absolute; inset:0; z-index:1; }
+.firefly{
+  position:absolute; width:4px; height:4px; border-radius:50%;
+  background:var(--c-gold); box-shadow:0 0 8px 2px var(--c-gold);
+  animation:flicker 4s ease-in-out infinite;
+}
+@keyframes flicker{ 0%,100%{ opacity:.15; transform:translateY(0); } 50%{ opacity:1; transform:translateY(-14px); } }
+.road-glow{
+  position:absolute; bottom:0; left:50%; width:2px; height:55%; transform:translateX(-50%);
+  background:linear-gradient(to top, rgba(227,200,138,.5), transparent);
+  filter:blur(6px);
+}
+
+/* ==================================================================
+   ESCENA 2 — BIFURCACIÓN
+================================================================== */
+.fork-scene{ background:linear-gradient(180deg, transparent, rgba(6,15,38,.6)); }
+.fork-grid{
+  position:relative; z-index:3; display:grid; grid-template-columns:1fr auto 1fr;
+  gap:2rem; align-items:center; margin-top:3rem; width:100%; max-width:1000px;
+}
+.fork-side{
+  padding:2.2rem 1.6rem; border-radius:20px;
+  background:var(--glass-bg); border:1px solid var(--glass-border);
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  transition:transform .5s var(--ease-soft), box-shadow .5s var(--ease-soft);
+}
+.fork-side:hover{ transform:translateY(-6px); }
+.fork-side.psychology{ box-shadow:inset 0 0 40px rgba(242,201,214,.06); }
+.fork-side.psychology:hover{ box-shadow:0 0 40px rgba(242,201,214,.18); }
+.fork-side.informatics{ box-shadow:inset 0 0 40px rgba(125,111,163,.08); }
+.fork-side.informatics:hover{ box-shadow:0 0 40px rgba(125,111,163,.22); }
+.fork-icon{ font-size:1.6rem; color:var(--c-gold); margin-bottom:.8rem; }
+.fork-side h3{ font-family:var(--font-display); font-size:1.5rem; font-weight:500; margin-bottom:.5rem; }
+.fork-side p{ font-size:.9rem; color:var(--c-white-soft); font-weight:300; }
+.fork-symbols{ list-style:none; display:flex; gap:.9rem; justify-content:center; margin-top:1.2rem; opacity:.6; font-size:.9rem; }
+
+.fork-roots{ position:relative; width:140px; }
+.roots-svg{ width:100%; height:260px; }
+.root-path{
+  fill:none; stroke:var(--c-gold); stroke-width:1.4; opacity:.55;
+  stroke-dasharray:6 6; filter:drop-shadow(0 0 4px rgba(227,200,138,.5));
+  stroke-dashoffset:400; transition:stroke-dashoffset 2.2s var(--ease-out);
+}
+[data-scene].in-view .root-path{ stroke-dashoffset:0; }
+.root-path--2{ transition-delay:.25s; }
+.root-path--3{ transition-delay:.5s; }
+.roots-caption{
+  position:absolute; bottom:-2rem; left:50%; transform:translateX(-50%); white-space:nowrap;
+  font-family:var(--font-mono); font-size:.62rem; letter-spacing:.06em; color:var(--c-white-soft); opacity:.7;
+}
+
+/* ==================================================================
+   ESCENA 3 — RED NEURONAL
+================================================================== */
+.network-svg{ width:min(92vw,900px); height:auto; margin-top:2rem; }
+.net-link{ stroke:rgba(246,244,249,.14); stroke-width:1; fill:none; }
+.net-node{ cursor:pointer; }
+.net-node circle{
+  fill:rgba(246,244,249,.07); stroke:var(--c-gold); stroke-width:1.2;
+  transition:fill .3s, r .3s, filter .3s;
+}
+.net-node:hover circle, .net-node:focus circle{ fill:rgba(227,200,138,.35); filter:drop-shadow(0 0 8px var(--c-gold)); }
+.net-node.is-visited circle{ fill:rgba(242,201,214,.28); stroke:var(--c-pink); }
+.net-node text{ fill:var(--c-white-soft); font-family:var(--font-mono); font-size:9px; pointer-events:none; }
+
+/* ==================================================================
+   ESCENA 4 — EL NOMBRE (decodificador mente/máquina)
+================================================================== */
+.name-scene{ background:radial-gradient(ellipse at 50% 40%, rgba(125,111,163,.1), transparent 60%); }
+.name-decoder{
+  margin-top:2.6rem; display:flex; flex-wrap:wrap; justify-content:center; gap:.4rem .3rem;
+  max-width:900px; z-index:3; position:relative;
+}
+.name-decoder .name-word{ display:flex; gap:.3rem; margin:0 .55rem; }
+.name-letter{
+  width:clamp(1.6rem,4vw,2.3rem); height:clamp(2rem,5vw,2.7rem);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-size:clamp(.95rem,2.4vw,1.3rem); font-weight:500;
+  color:var(--c-gold); border:1px solid var(--glass-border); border-radius:6px;
+  background:var(--glass-bg); backdrop-filter:blur(10px);
+  transition:color .3s, border-color .3s, box-shadow .5s, transform .5s;
+}
+.name-letter.is-locked{
+  color:var(--c-white); border-color:rgba(242,201,214,.5);
+  box-shadow:0 0 18px rgba(227,200,138,.35);
+  animation:letterLock .5s var(--ease-out);
+}
+@keyframes letterLock{
+  0%{ transform:scale(1.3); }
+  60%{ transform:scale(.92); }
+  100%{ transform:scale(1); }
+}
+.name-meaning{
+  margin-top:1.6rem; font-family:var(--font-display); font-style:italic; color:var(--c-white-soft);
+  font-size:1rem; opacity:0; transition:opacity 1s var(--ease-out);
+}
+.name-meaning.is-visible{ opacity:1; }
+
+/* ==================================================================
+   ESCENA 9 — VIDEOS UNIDOS POR UN LAZO
+================================================================== */
+.video-lace{
+  position:relative; margin-top:2.6rem; width:100%; max-width:980px;
+  display:flex; flex-wrap:wrap; justify-content:center; align-items:flex-start;
+  gap:2.4rem 1.6rem; padding-top:1.5rem; z-index:3;
+}
+.lace-svg{ position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; overflow:visible; }
+.lace-path{ fill:none; stroke:var(--c-gold); stroke-width:1.4; stroke-dasharray:7 7; opacity:.55; filter:drop-shadow(0 0 4px rgba(227,200,138,.4)); }
+.video-card{
+  position:relative; z-index:2; width:150px; text-decoration:none; color:var(--c-white);
+  display:flex; flex-direction:column; align-items:center; transition:transform .35s var(--ease-soft);
+}
+.video-card:hover{ transform:translateY(-6px); }
+.card-pin{ width:8px; height:8px; border-radius:50%; background:var(--c-gold); box-shadow:0 0 8px var(--c-gold); margin-bottom:.5rem; }
+.card-thumb{
+  width:150px; height:104px; border-radius:12px; overflow:hidden; position:relative;
+  border:1px solid var(--glass-border); box-shadow:0 18px 34px -14px rgba(0,0,0,.6);
+  background:#111 center/cover;
+}
+.card-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+.card-play{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  background:rgba(5,5,11,.25); color:#fff; font-size:1.4rem; opacity:0; transition:opacity .3s;
+}
+.video-card:hover .card-play{ opacity:1; background:rgba(5,5,11,.4); }
+
+/* ==================================================================
+   ESCENA 5 — ÁRBOL
+================================================================== */
+.tree-svg{ width:min(90vw,560px); height:auto; margin-top:1.5rem; }
+.tree-trunk{ fill:none; stroke:#3a2a22; stroke-width:10; stroke-linecap:round; }
+.tree-branch{ fill:none; stroke:#3a2a22; stroke-width:5; stroke-linecap:round; opacity:.9; }
+.tree-leaf{ cursor:pointer; transition:transform .3s var(--ease-soft); transform-box:fill-box; transform-origin:center; }
+.tree-leaf:hover{ transform:scale(1.25); }
+.tree-leaf ellipse{ fill:var(--c-pink-soft); stroke:var(--c-pink); stroke-width:1; }
+.tree-leaf.is-visited ellipse{ fill:var(--c-gold); opacity:.55; }
+.tree-leaf text{ fill:var(--c-white); font-family:var(--font-mono); font-size:10px; text-anchor:middle; pointer-events:none; }
+
+/* ==================================================================
+   ESCENA 6 — TERMINAL
+================================================================== */
+.terminal-window{
+  margin-top:2.2rem; width:min(92vw,640px); border-radius:14px; overflow:hidden; text-align:left;
+  background:rgba(6,10,20,.75); border:1px solid var(--glass-border);
+  backdrop-filter:blur(18px); box-shadow:0 30px 80px -20px rgba(0,0,0,.7);
+}
+.terminal-bar{ display:flex; align-items:center; gap:.4rem; padding:.7rem 1rem; background:rgba(255,255,255,.03); }
+.tdot{ width:9px; height:9px; border-radius:50%; background:rgba(246,244,249,.25); }
+.tdot:nth-child(1){ background:#f2867d; } .tdot:nth-child(2){ background:#e3c88a; } .tdot:nth-child(3){ background:#8fd6a8; }
+.terminal-name{ margin-left:.6rem; font-family:var(--font-mono); font-size:.72rem; color:var(--c-white-soft); }
+.terminal-body{
+  padding:1.4rem 1.2rem 0; min-height:220px; font-family:var(--font-mono); font-size:.85rem;
+  color:#a9f5c8; white-space:pre-wrap; line-height:1.7;
+}
+.terminal-body .err{ color:#f2867d; }
+.terminal-body .ok{ color:#e3c88a; }
+.ascii-heart{
+  text-align:center; font-family:var(--font-mono); font-size:.62rem; line-height:1; color:var(--c-pink);
+  padding:0 1rem 1.4rem; white-space:pre; opacity:0; transition:opacity 1.2s var(--ease-out);
+}
+.ascii-heart.is-visible{ opacity:1; }
+
+/* ==================================================================
+   ESCENA 7 — GUITARRA
+================================================================== */
+.guitar{
+  margin-top:2.6rem; width:min(90vw,520px); height:260px; position:relative;
+  padding:1.6rem 2.4rem; border-radius:18px;
+  background:linear-gradient(160deg, rgba(227,200,138,.06), rgba(125,111,163,.04));
+  border:1px solid var(--glass-border); display:flex; flex-direction:column; justify-content:space-between;
+}
+.guitar-string{
+  height:2px; width:100%; background:linear-gradient(90deg, rgba(246,244,249,.15), var(--c-gold), rgba(246,244,249,.15));
+  cursor:pointer; position:relative;
+}
+.guitar-string.is-plucked{ animation:pluck .5s ease-out; }
+@keyframes pluck{
+  0%{ transform:scaleY(1); }
+  20%{ transform:translateY(-6px) scaleY(3); }
+  40%{ transform:translateY(5px) scaleY(3); }
+  100%{ transform:translateY(0) scaleY(1); }
+}
+
+/* ==================================================================
+   ESCENA 8 — CONSTELACIONES
+================================================================== */
+.constellation-svg{ width:min(94vw,940px); height:auto; margin-top:1.6rem; }
+.const-star{ fill:var(--c-white); opacity:.85; }
+.const-line{ stroke:var(--c-gold); stroke-width:.8; opacity:.35; fill:none; }
+.const-group{ cursor:pointer; }
+.const-group:hover .const-line{ opacity:.8; }
+.const-group:hover .const-star{ filter:drop-shadow(0 0 6px var(--c-white)); }
+.const-label{ fill:var(--c-white-soft); font-family:var(--font-mono); font-size:9px; text-anchor:middle; }
+
+/* ==================================================================
+   ESCENA 10 — CAJA DE RECUERDOS
+================================================================== */
+.memory-box{
+  margin-top:2rem; width:150px; height:110px; cursor:pointer; position:relative; z-index:3;
+  display:flex; align-items:center; justify-content:center; border-radius:10px;
+  background:linear-gradient(160deg,#4a3323,#2c1d13); box-shadow:0 20px 40px -14px rgba(0,0,0,.7);
+  transition:transform .4s var(--ease-soft);
+}
+.memory-box:hover{ transform:translateY(-4px) scale(1.03); }
+.memory-box.is-open{ transform:scale(1.05); box-shadow:0 0 60px rgba(227,200,138,.35); }
+.box-lid{ font-size:2.2rem; color:var(--c-gold); transition:transform .5s var(--ease-out); }
+.memory-box.is-open .box-lid{ transform:translateY(-8px) rotate(-8deg); }
+.box-items{
+  margin-top:2.2rem; display:flex; flex-wrap:wrap; gap:1rem; justify-content:center; max-width:640px; z-index:3;
+}
+.box-item{
+  width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:var(--glass-bg); border:1px solid var(--glass-border); cursor:pointer; font-size:1.1rem;
+  opacity:0; transform:translateY(16px) scale(.6); transition:opacity .5s var(--ease-out), transform .5s var(--ease-out), background .3s;
+}
+.box-item.is-shown{ opacity:1; transform:translateY(0) scale(1); }
+.box-item:hover{ background:rgba(227,200,138,.18); }
+
+/* ------------------------------------------------------------------
+   LA ESTRELLA DE LA CAJA — dentro de la caja solo hay una cosa
+------------------------------------------------------------------ */
+.letter-star{
+  margin-top:2.4rem; position:relative; z-index:3; width:64px; height:64px; border-radius:50%;
+  border:none; background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  color:var(--c-gold); font-size:1.6rem;
+  opacity:0; transform:translateY(14px) scale(.7); transition:opacity .6s var(--ease-out), transform .6s var(--ease-out);
+}
+.letter-star.is-shown{ opacity:1; transform:translateY(0) scale(1); }
+.letter-star i{ position:relative; z-index:2; animation:starPulse 2.4s ease-in-out infinite; }
+.letter-star-glow{
+  position:absolute; inset:-14px; border-radius:50%; z-index:1;
+  background:radial-gradient(circle, rgba(227,200,138,.55), rgba(242,201,214,.2) 55%, transparent 75%);
+  filter:blur(6px); animation:starGlow 2.4s ease-in-out infinite;
+}
+@keyframes starPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.18); } }
+@keyframes starGlow{ 0%,100%{ opacity:.6; } 50%{ opacity:1; } }
+.letter-star:hover .letter-star-glow{ opacity:1; }
+
+/* ------------------------------------------------------------------
+   LA CARTA — una hoja que brilla, a medio camino entre un latido
+   (psicología) y una interfaz que se ilumina (informática).
+------------------------------------------------------------------ */
+.letter-overlay{
+  position:fixed; inset:0; z-index:95; display:flex; align-items:center; justify-content:center;
+  padding:4vh 1.2rem; background:rgba(5,5,11,.72); backdrop-filter:blur(8px);
+  opacity:0; visibility:hidden; transition:opacity .6s var(--ease-soft);
+}
+.letter-overlay.is-open{ opacity:1; visibility:visible; }
+.letter-paper{
+  position:relative; max-width:600px; width:100%; max-height:86vh; overflow-y:auto;
+  padding:3rem 2.4rem 2.6rem; border-radius:6px;
+  background:
+    linear-gradient(rgba(250,247,240,.03) 1px, transparent 1px) 0 0/100% 28px,
+    linear-gradient(160deg, rgba(250,247,240,.08), rgba(125,111,163,.05));
+  border:1px solid rgba(227,200,138,.35);
+  box-shadow:0 0 0 1px rgba(255,255,255,.04) inset, 0 0 70px rgba(227,200,138,.25), 0 40px 90px -20px rgba(0,0,0,.7);
+  transform:translateY(24px) scale(.96); opacity:0; transition:transform .55s var(--ease-out), opacity .55s var(--ease-out);
+}
+.letter-overlay.is-open .letter-paper{ transform:translateY(0) scale(1); opacity:1; }
+.letter-glyphs{
+  display:flex; justify-content:center; gap:1.2rem; margin-bottom:1.4rem; opacity:.55; font-size:.9rem;
+}
+.letter-glyphs .fa-heart{ color:var(--c-pink); animation:hbPulse 1.3s ease-in-out infinite; }
+.letter-glyphs .fa-microchip{ color:var(--c-gold); animation:hbPulse .65s ease-in-out infinite; }
+.letter-body{
+  font-family:var(--font-display); font-style:italic; font-size:clamp(1rem,1.9vw,1.18rem);
+  line-height:1.85; color:var(--c-white); white-space:pre-line; text-align:left;
+}
+.letter-signature{
+  margin-top:1.8rem; text-align:right; font-family:var(--font-display); font-size:1.1rem; color:var(--c-gold);
+}
+.letter-close{
+  position:absolute; top:1rem; right:1rem; width:34px; height:34px; border-radius:50%;
+  border:1px solid var(--glass-border); background:rgba(246,244,249,.06); color:var(--c-white);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+@media (max-width:600px){ .letter-paper{ padding:2.4rem 1.4rem 2rem; } }
+
+/* ==================================================================
+   ESCENA FINAL
+================================================================== */
+.final-scene{ min-height:130vh; background:radial-gradient(ellipse at 50% 30%, rgba(125,111,163,.12), transparent 60%); }
+.bench-wrap{ opacity:.75; margin-bottom:1rem; }
+.bench-svg{ width:190px; fill:rgba(246,244,249,.5); }
+.final-copy{ max-width:560px; z-index:3; }
+.final-quote{
+  font-family:var(--font-display); font-style:italic; font-size:clamp(1.05rem,2.4vw,1.4rem);
+  line-height:1.7; color:var(--c-white-soft);
+  opacity:0; transform:translateY(20px); transition:opacity 1.4s var(--ease-out), transform 1.4s var(--ease-out);
+}
+.final-scene.in-view .final-quote{ opacity:1; transform:translateY(0); }
+.final-message{
+  margin-top:2.6rem; font-family:var(--font-display); font-size:clamp(1.3rem,3.2vw,1.9rem); line-height:1.6;
+  opacity:0; transform:translateY(20px); transition:opacity 1.4s var(--ease-out) .4s, transform 1.4s var(--ease-out) .4s;
+}
+.final-scene.in-view .final-message{ opacity:1; transform:translateY(0); }
+.no-rush-btn{
+  margin-top:2.4rem; padding:.85rem 1.8rem; border-radius:999px; cursor:pointer;
+  background:transparent; border:1px solid var(--glass-border); color:var(--c-white-soft);
+  font-family:var(--font-body); font-size:.85rem;
+  opacity:0; transition:opacity 1.4s var(--ease-out) .8s, background .3s, color .3s;
+}
+.final-scene.in-view .no-rush-btn{ opacity:1; }
+.no-rush-btn:hover{ background:rgba(246,244,249,.08); color:var(--c-white); }
+
+/* ==================================================================
+   PANTALLA DE CIERRE
+================================================================== */
+.closing-scene{ background:#000; }
+.closing-line{
+  font-family:var(--font-display); font-style:italic; font-size:clamp(1.6rem,4vw,2.6rem);
+  opacity:0; transition:opacity 1.8s var(--ease-out);
+}
+.closing-line.is-visible{ opacity:1; }
+.closing-scene.is-fading{ animation:fadeToBlack 2.4s forwards; }
+@keyframes fadeToBlack{ to{ opacity:0; } }
+
+/* ==================================================================
+   RESPONSIVE
+================================================================== */
+@media (max-width:760px){
+  .fork-grid{ grid-template-columns:1fr; gap:3rem; }
+  .fork-roots{ width:100%; height:120px; margin:0 auto; }
+  .roots-svg{ height:120px; transform:rotate(90deg); }
+  .heartbeat-widget{ right:.7rem; bottom:.7rem; padding:.45rem .6rem; }
+  .hb-labels{ display:none; }
+  .guitar{ padding:1.2rem 1.4rem; height:220px; }
+}
+
+/* Foco visible accesible */
+a:focus-visible, button:focus-visible, [tabindex]:focus-visible, .net-node:focus-visible, .tree-leaf:focus-visible{
+  outline:2px solid var(--c-gold); outline-offset:3px;
+}
